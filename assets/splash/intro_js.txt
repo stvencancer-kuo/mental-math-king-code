@@ -1,0 +1,173 @@
+/* ================= 开场欢迎界面：5 秒后自动收场，露出开始界面 ================= */
+(function(){
+  var root = document.getElementById('splash');
+  if(!root) return;
+
+  var POOL = [];
+  for(var pi = 0; pi < ROSTER.length; pi++){ if(ROSTER[pi] && ROSTER[pi].img) POOL.push(ROSTER[pi].img); }
+  if(!POOL.length){ if(root.parentNode) root.parentNode.removeChild(root); return; }
+
+  function shuffle(a){
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a;
+  }
+
+  function buildArmy(el, list){
+    el.innerHTML = '';
+    list.forEach(function(src, i){
+      var p = document.createElement('span');
+      p.className = 'p pos' + (i + 1);
+      var img = new Image();
+      img.src = src;
+      img.alt = '';
+      img.style.animationDelay = (0.16 + i * 0.09).toFixed(2) + 's, ' + (0.95 + i * 0.1).toFixed(2) + 's';
+      p.appendChild(img);
+      el.appendChild(p);
+    });
+  }
+
+  function buildDust(){
+    var html = '';
+    for(var i = 0; i < 26; i++){
+      html += '<i style="left:' + (Math.random() * 100).toFixed(1) + 'vw;'
+            + 'animation-duration:' + (3.2 + Math.random() * 3.4).toFixed(2) + 's;'
+            + 'animation-delay:' + (Math.random() * 3).toFixed(2) + 's"></i>';
+    }
+    document.getElementById('snDust').innerHTML = html;
+  }
+
+  /* 时间轴：0 起播，5.0 秒整层移除 */
+  var DUR = 5000,
+      T_CLOSE = 2150, T_SEAL = 2740, T_BURST = 3000,
+      T_WHITE = 3390, T_FADE = 4560, T_END = 5000;
+  /* 女声文件头自带 0.98s 空白，"王"字在文件内 2.70s → 0.30s 起播正好砸在 3.00s 迸光 */
+  var CUE_VOICE = 300, CUE_DOOR = 2150, CUE_BURST = 3000;
+  var DUR_VOICE = 4.19, DUR_DOOR = 1.58, DUR_BURST = 0.84;
+
+  var flash = root.querySelector('.flash');
+  var fill  = document.getElementById('snFill');
+  var cnt   = document.getElementById('snCnt');
+  var timers = [];
+  var blocked = [];
+  var started = 0;
+  var ended = false;
+
+  function now(){ return Date.now() - started; }
+  function push(t){ timers.push(t); }
+  function clearAll(){
+    timers.forEach(function(t){ clearTimeout(t); clearInterval(t); });
+    timers = [];
+  }
+  function stopAudio(){
+    ['snVoice','snDoor','snBurst'].forEach(function(id){
+      var a = document.getElementById(id);
+      if(a){ try{ a.pause(); a.currentTime = 0; }catch(e){} }
+    });
+  }
+
+  function startCue(el, at, dur){
+    if(!el || ended) return;
+    var off = (now() - at) / 1000;
+    if(off < 0) off = 0;
+    if(off >= dur) return;
+    try{ el.currentTime = off; }catch(e){}
+    var p = el.play();
+    if(p && p.catch){
+      p.catch(function(){
+        blocked.push({ el: el, at: at, dur: dur });
+        var tip = document.getElementById('snTip');
+        if(tip) tip.classList.add('on');
+      });
+    }
+  }
+  function cue(id, at, dur){
+    push(setTimeout(function(){ startCue(document.getElementById(id), at, dur); }, at));
+  }
+  function resumeBlocked(){
+    if(!blocked.length) return;
+    var list = blocked; blocked = [];
+    list.forEach(function(b){ startCue(b.el, b.at, b.dur); });
+  }
+
+  function finish(){
+    if(ended) return;
+    ended = true;
+    clearAll();
+    stopAudio();
+    if(root.parentNode){ root.parentNode.removeChild(root); }
+  }
+  function skipNow(){
+    if(ended) return;
+    ended = true;
+    clearAll();
+    stopAudio();
+    root.classList.add('out');
+    setTimeout(function(){
+      if(root.parentNode){ root.parentNode.removeChild(root); }
+    }, 480);
+  }
+
+  var all = shuffle(POOL.slice());
+  buildArmy(document.getElementById('snArmyL'), all.slice(0, 5));
+  buildArmy(document.getElementById('snArmyR'), all.slice(5, 10));
+  buildDust();
+
+  started = Date.now();
+
+  flash.style.transition = 'none';
+  flash.style.opacity = '0';
+  void flash.offsetWidth;
+  flash.style.transition = 'opacity .22s ease-out';
+
+  fill.style.transition = 'none';
+  fill.style.width = '0%';
+  void fill.offsetWidth;
+  fill.style.transition = 'width ' + DUR + 'ms linear';
+  fill.style.width = '100%';
+
+  var left = 5;
+  push(setInterval(function(){
+    left--;
+    if(left <= 0) return;
+    cnt.textContent = left;
+    cnt.classList.remove('tick'); void cnt.offsetWidth; cnt.classList.add('tick');
+  }, 1000));
+
+  cue('snVoice', CUE_VOICE, DUR_VOICE);
+  cue('snDoor',  CUE_DOOR,  DUR_DOOR);
+  cue('snBurst', CUE_BURST, DUR_BURST);
+
+  push(setTimeout(function(){ root.classList.add('closing'); }, T_CLOSE));
+  push(setTimeout(function(){ root.classList.add('closed'); }, T_SEAL));
+  push(setTimeout(function(){ root.classList.add('burst'); }, T_BURST));
+  push(setTimeout(function(){ flash.style.opacity = '.97'; }, T_WHITE));
+  push(setTimeout(function(){
+    flash.style.transition = 'opacity .44s ease-out';
+    flash.style.opacity = '0';
+  }, T_FADE));
+  push(setTimeout(finish, T_END));
+
+  /* 浏览器拦截自动播放时，第一次点击/按键按已过去的时间补播 */
+  function onGesture(){
+    resumeBlocked();
+    var tip = document.getElementById('snTip');
+    if(tip) tip.classList.remove('on');
+    document.removeEventListener('pointerdown', onGesture, true);
+    document.removeEventListener('keydown', onGesture, true);
+  }
+  document.addEventListener('pointerdown', onGesture, true);
+  document.addEventListener('keydown', onGesture, true);
+
+  document.getElementById('snSkip').addEventListener('click', function(e){
+    e.stopPropagation();
+    skipNow();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' || e.key === ' ' || e.key === 'Spacebar'){
+      e.preventDefault();
+      e.stopPropagation();
+      skipNow();
+    }
+  }, true);
+})();

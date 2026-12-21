@@ -1,0 +1,214 @@
+<div id="splash">
+  <div class="bg"></div>
+  <div class="tint"></div>
+
+  <div class="army left"  id="snArmyL"></div>
+  <div class="army right" id="snArmyR"></div>
+
+  <div class="vig"></div>
+  <div class="dust" id="snDust"></div>
+
+  <div class="core">
+    <div class="kicker">两 军 对 阵</div>
+    <div class="titleWrap"><h1 class="title">王者口算</h1></div>
+    <div class="sub">双人对战 · <b>一题定胜负</b></div>
+  </div>
+
+  <div class="bottom">
+    <div class="cnt" id="snCnt">5</div>
+    <div class="bar"><i id="snFill"></i></div>
+    <div class="hint">即将开战</div>
+  </div>
+
+  <button class="skip" id="snSkip" type="button">跳 过 ›</button>
+
+  <div class="door l"></div>
+  <div class="door r"></div>
+  <div class="seam"></div>
+  <div class="flash"></div>
+
+  <audio id="snVoice" preload="auto" src="__SNV__"></audio>
+  <audio id="snDoor"  preload="auto" src="__SND__"></audio>
+  <audio id="snBurst" preload="auto" src="__SNB__"></audio>
+</div>
+<script>
+(function(){
+  var root = document.getElementById('splash');
+  if(!root) return;
+
+  var POOL = ['__C1__','__C2__','__C3__','__C4__','__C5__','__C6__','__C7__','__C8__',
+              '__C9__','__C10__','__C11__','__C12__','__C13__','__C14__','__C15__','__C16__'];
+
+  function shuffle(a){
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a;
+  }
+
+  function buildArmy(el, list){
+    el.innerHTML = '';
+    list.forEach(function(src, i){
+      var p = document.createElement('span');
+      p.className = 'p pos' + (i + 1);
+      var img = new Image();
+      img.src = src;
+      img.alt = '';
+      img.style.animationDelay = (0.16 + i * 0.09).toFixed(2) + 's, ' + (0.95 + i * 0.1).toFixed(2) + 's';
+      p.appendChild(img);
+      el.appendChild(p);
+    });
+  }
+
+  function buildDust(){
+    var html = '';
+    for(var i = 0; i < 26; i++){
+      html += '<i style="left:' + (Math.random() * 100).toFixed(1) + 'vw;'
+            + 'animation-duration:' + (3.2 + Math.random() * 3.4).toFixed(2) + 's;'
+            + 'animation-delay:' + (Math.random() * 3).toFixed(2) + 's"></i>';
+    }
+    document.getElementById('snDust').innerHTML = html;
+  }
+
+  /* 时间轴：0 起播，5.0 秒整层移除 */
+  var DUR = 5000,
+      T_CLOSE = 2150, T_SEAL = 2740, T_BURST = 3000,
+      T_WHITE = 3390, T_FADE = 4560, T_END = 5000;
+  /* 音频：女声文件头自带 0.98s 空白，"王"字落在文件内 2.70s → 0.30s 起播正好砸在 3.00s 迸光 */
+  var CUE_VOICE = 300, CUE_DOOR = 2150, CUE_BURST = 3000;
+  var DUR_VOICE = 4.19, DUR_DOOR = 1.58, DUR_BURST = 0.84;
+
+  var flash = root.querySelector('.flash');
+  var fill  = document.getElementById('snFill');
+  var cnt   = document.getElementById('snCnt');
+  var timers = [];
+  var blocked = [];
+  var started = 0;
+  var ended = false;
+
+  function now(){ return Date.now() - started; }
+
+  function push(t){ timers.push(t); }
+
+  function clearAll(){
+    timers.forEach(function(t){ clearTimeout(t); clearInterval(t); });
+    timers = [];
+  }
+
+  function stopAudio(){
+    ['snVoice','snDoor','snBurst'].forEach(function(id){
+      var a = document.getElementById(id);
+      if(a){ try{ a.pause(); a.currentTime = 0; }catch(e){} }
+    });
+  }
+
+  function startCue(el, at, dur){
+    if(!el || ended) return;
+    var off = (now() - at) / 1000;
+    if(off < 0) off = 0;
+    if(off >= dur) return;
+    try{ el.currentTime = off; }catch(e){}
+    var p = el.play();
+    if(p && p.catch){
+      p.catch(function(){
+        blocked.push({ el: el, at: at, dur: dur });
+      });
+    }
+  }
+
+  function cue(id, at, dur){
+    push(setTimeout(function(){ startCue(document.getElementById(id), at, dur); }, at));
+  }
+
+  function resumeBlocked(){
+    if(!blocked.length) return;
+    var list = blocked; blocked = [];
+    list.forEach(function(b){ startCue(b.el, b.at, b.dur); });
+  }
+
+  function finish(){
+    if(ended) return;
+    ended = true;
+    clearAll();
+    stopAudio();
+    if(root.parentNode){ root.parentNode.removeChild(root); }
+  }
+
+  function skipNow(){
+    if(ended) return;
+    ended = true;
+    clearAll();
+    stopAudio();
+    root.classList.add('out');
+    setTimeout(function(){
+      if(root.parentNode){ root.parentNode.removeChild(root); }
+    }, 480);
+  }
+
+  function start(){
+    started = Date.now();
+    var all = shuffle(POOL.slice());
+    buildArmy(document.getElementById('snArmyL'), all.slice(0, 5));
+    buildArmy(document.getElementById('snArmyR'), all.slice(5, 10));
+    buildDust();
+
+    flash.style.transition = 'none';
+    flash.style.opacity = '0';
+    void flash.offsetWidth;
+    flash.style.transition = 'opacity .22s ease-out';
+
+    fill.style.transition = 'none';
+    fill.style.width = '0%';
+    void fill.offsetWidth;
+    fill.style.transition = 'width ' + DUR + 'ms linear';
+    fill.style.width = '100%';
+
+    var n = 5;
+    push(setInterval(function(){
+      n--;
+      if(n <= 0) return;
+      cnt.textContent = n;
+      cnt.classList.remove('tick'); void cnt.offsetWidth; cnt.classList.add('tick');
+    }, 1000));
+
+    /* 声音 */
+    cue('snVoice', CUE_VOICE, DUR_VOICE);
+    cue('snDoor',  CUE_DOOR,  DUR_DOOR);
+    cue('snBurst', CUE_BURST, DUR_BURST);
+
+    /* 画面 */
+    push(setTimeout(function(){ root.classList.add('closing'); }, T_CLOSE));
+    push(setTimeout(function(){ root.classList.add('closed'); }, T_SEAL));
+    push(setTimeout(function(){ root.classList.add('burst'); }, T_BURST));
+    push(setTimeout(function(){ flash.style.opacity = '.97'; }, T_WHITE));
+    push(setTimeout(function(){
+      flash.style.transition = 'opacity .44s ease-out';
+      flash.style.opacity = '0';
+    }, T_FADE));
+    push(setTimeout(finish, T_END));
+  }
+
+  /* 自动播放被拦时，第一次点击/按键补播（按已过去的时间对齐） */
+  function onGesture(){
+    resumeBlocked();
+    document.removeEventListener('pointerdown', onGesture, true);
+    document.removeEventListener('keydown', onGesture, true);
+  }
+  document.addEventListener('pointerdown', onGesture, true);
+  document.addEventListener('keydown', onGesture, true);
+
+  document.getElementById('snSkip').addEventListener('click', function(e){
+    e.stopPropagation();
+    skipNow();
+  });
+
+  /* 开场期间吞掉 Esc / 空格，避免触发游戏里的快捷键 */
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' || e.key === ' ' || e.key === 'Spacebar'){
+      e.preventDefault();
+      e.stopPropagation();
+      skipNow();
+    }
+  }, true);
+
+  start();
+})();
+</script>

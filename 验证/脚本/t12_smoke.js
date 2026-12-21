@@ -1,0 +1,1 @@
+﻿JSON.stringify({ver:document.querySelector('#ver')?document.querySelector('#ver').textContent:document.body.innerText.slice(0,40), qdata:typeof __DBG, hero:!!__GAME})

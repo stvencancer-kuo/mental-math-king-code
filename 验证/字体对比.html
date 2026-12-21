@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>标题字体对比</title>
+<style>
+@font-face{font-family:"MSZ";src:url("assets/fonts/ma-shan-zheng-chinese-simplified-400-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:"ZMX";src:url("assets/fonts/zhi-mang-xing-chinese-simplified-400-normal.woff2") format("woff2");font-display:block}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0b10;color:#fff;font-family:"Microsoft YaHei",sans-serif;padding:34px 46px}
+.row{display:flex;align-items:center;gap:34px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.lab{width:270px;flex:none;font-size:14px;line-height:1.7;color:#9aa3b2}
+.lab b{display:block;font-size:17px;color:#fff;margin-bottom:4px}
+.t{font-size:96px;line-height:1.16;letter-spacing:.04em;
+  background:linear-gradient(178deg,#fffdf2 4%,#ffe9a8 26%,#ffc63c 52%,#df7a0e 74%,#fff2c0 96%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(92,14,0,.95)) drop-shadow(0 8px 26px rgba(255,110,20,.5))}
+.t.now{font-weight:900;font-style:italic}
+.t.msz{font-family:"MSZ";font-weight:400;letter-spacing:.02em;-webkit-text-stroke:2px rgba(120,40,0,.35)}
+.t.zmx{font-family:"ZMX";font-weight:400;letter-spacing:.02em;-webkit-text-stroke:1.5px rgba(120,40,0,.3)}
+</style>
+</head>
+<body>
+<div class="row"><div class="lab"><b>当前用的</b>微软雅黑 900 斜体<br>粗黑，工整但没有笔锋</div><div class="t now">王者口算</div></div>
+<div class="row"><div class="lab"><b>开源 · 马善政毛笔楷书</b>Ma Shan Zheng · SIL OFL<br>毛笔味最重，加描边后接近手书</div><div class="t msz">王者口算</div></div>
+<div class="row"><div class="lab"><b>开源 · 志莽行书</b>Zhi Mang Xing · SIL OFL<br>行草连笔，字形更飘逸</div><div class="t zmx">王者口算</div></div>
+</body>
+</html>
